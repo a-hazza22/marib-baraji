@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Marib Baraji</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a100b; color: #fff5de;
+    font-family: Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* Oyun her ekranda 16:9 oranında ortada durur */
+  #game { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #canvas { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); display: block; background: #1a100b; outline: none; }
+  @supports (height: 100dvh) { #canvas { width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh); } }
+  #loading, #rotate { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; background: #1a100b; text-align: center; font-size: 22px; padding: 20px; }
+  #loading b { font-size: 34px; color: #ffdb80; }
+  #track { width: min(320px, 70vw); height: 14px; background: #4a2f1d; border-radius: 7px; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #ffdb80; }
+  #rotate { display: none; z-index: 5; }
+  #full { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 8px 16px; font-size: 16px;
+    color: #fff5de; background: #8c5429; border: 0; border-radius: 8px; display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="canvas" tabindex="-1"></canvas></div>
+<div id="loading"><b>Marib Barajı</b><span>Yükleniyor...</span><div id="track"><div id="bar"></div></div></div>
+<div id="rotate"><b>Telefonu yan çevir</b><span>Oyun yatay ekranda oynanır.</span></div>
+<button id="full">Tam ekran</button>
+<script src="Build/MaribBaraji_Web.loader.js"></script>
+<script>
+  var canvas = document.querySelector("#canvas");
+  var full = document.querySelector("#full");
+  var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  var root = document.documentElement;
+
+  // Telefonda tam ekran butonu (iPhone desteklemiyorsa gizli kalır)
+  function updateFull() {
+    full.style.display = isPhone && root.requestFullscreen && !document.fullscreenElement ? "block" : "none";
+  }
+  full.onclick = function () {
+    root.requestFullscreen().then(function () {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+    }).catch(function () {});
+  };
+  document.addEventListener("fullscreenchange", updateFull);
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  createUnityInstance(canvas, {
+    dataUrl: "Build/MaribBaraji_Web.data.unityweb",
+    frameworkUrl: "Build/MaribBaraji_Web.framework.js.unityweb",
+    codeUrl: "Build/MaribBaraji_Web.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Abdullah Hazza",
+    productName: "Marib Baraji",
+    productVersion: "1.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+  }, function (progress) {
+    document.querySelector("#bar").style.width = 100 * progress + "%";
+  }).then(function () {
+    document.querySelector("#loading").style.display = "none";
+    updateFull();
+  }).catch(function (message) {
+    document.querySelector("#loading span").textContent = "Hata: " + message;
+  });
+</script>
+</body>
+</html>
