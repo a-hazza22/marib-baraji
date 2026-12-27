@@ -27,7 +27,7 @@
 <div id="loading"><b>Marib Barajı</b><span>Yükleniyor...</span><div id="track"><div id="bar"></div></div></div>
 <div id="rotate"><b>Telefonu yan çevir</b><span>Oyun yatay ekranda oynanır.</span></div>
 <button id="full">Tam ekran</button>
-<script src="Build/MaribBaraji_Web.loader.js"></script>
+<script src="MaribBaraji_Web.loader.js"></script>
 <script>
   var canvas = document.querySelector("#canvas");
   var full = document.querySelector("#full");
@@ -47,9 +47,9 @@
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   createUnityInstance(canvas, {
-    dataUrl: "Build/MaribBaraji_Web.data.unityweb",
-    frameworkUrl: "Build/MaribBaraji_Web.framework.js.unityweb",
-    codeUrl: "Build/MaribBaraji_Web.wasm.unityweb",
+    dataUrl: "MaribBaraji_Web.data.unityweb",
+    frameworkUrl: "MaribBaraji_Web.framework.js.unityweb",
+    codeUrl: "MaribBaraji_Web.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Abdullah Hazza",
     productName: "Marib Baraji",
