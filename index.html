@@ -46,22 +46,63 @@
   document.addEventListener("fullscreenchange", updateFull);
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-  createUnityInstance(canvas, {
-    dataUrl: "MaribBaraji_Web.data.unityweb",
-    frameworkUrl: "MaribBaraji_Web.framework.js.unityweb",
-    codeUrl: "MaribBaraji_Web.wasm.unityweb",
-    streamingAssetsUrl: "StreamingAssets",
-    companyName: "Abdullah Hazza",
-    productName: "Marib Baraji",
-    productVersion: "1.0",
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
-  }, function (progress) {
-    document.querySelector("#bar").style.width = 100 * progress + "%";
-  }).then(function () {
-    document.querySelector("#loading").style.display = "none";
-    updateFull();
-  }).catch(function (message) {
-    document.querySelector("#loading span").textContent = "Hata: " + message;
+  var bar = document.querySelector("#bar");
+  var info = document.querySelector("#loading span");
+  var name = "MaribBaraji_Web";
+  // Dosyalar ve yaklaşık boyutları (yükleme çubuğu için)
+  var files = [
+    { url: name + ".data.unityweb", type: "application/octet-stream", size: 6326290 },
+    { url: name + ".framework.js.unityweb", type: "application/javascript", size: 82680 },
+    { url: name + ".wasm.unityweb", type: "application/wasm", size: 12383809 }
+  ];
+  var total = files[0].size + files[1].size + files[2].size;
+  var loaded = 0;
+
+  // İndirir, tarayıcının kendi hızlı açıcısıyla açar, bellekte adres verir
+  function load(file) {
+    return fetch(file.url, { cache: "no-cache" }).then(function (response) {
+      if (!response.ok) throw new Error(response.status);
+      var counter = new TransformStream({
+        transform: function (chunk, controller) {
+          loaded += chunk.byteLength;
+          var percent = Math.min(100, Math.round(100 * loaded / total));
+          bar.style.width = 0.9 * percent + "%";
+          info.textContent = "Yükleniyor... %" + percent;
+          controller.enqueue(chunk);
+        }
+      });
+      var stream = response.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream, { headers: { "Content-Type": file.type } }).blob();
+    }).then(function (blob) { return URL.createObjectURL(new Blob([blob], { type: file.type })); });
+  }
+
+  function start(urls) {
+    return createUnityInstance(canvas, {
+      dataUrl: urls[0],
+      frameworkUrl: urls[1],
+      codeUrl: urls[2],
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Abdullah Hazza",
+      productName: "Marib Baraji",
+      productVersion: "1.0",
+      cacheControl: function () { return "no-store"; },
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+    }, function (progress) {
+      bar.style.width = Math.max(parseFloat(bar.style.width) || 0, 100 * progress) + "%";
+    }).then(function () {
+      document.querySelector("#loading").style.display = "none";
+      updateFull();
+    });
+  }
+
+  // Eski tarayıcıda Unity'nin kendi yöntemi kullanılır
+  var plain = files.map(function (file) { return file.url; });
+  var ready = window.DecompressionStream && window.TransformStream
+    ? Promise.all(files.map(load)).then(function (urls) { info.textContent = "Oyun başlıyor..."; return urls; }).catch(function () { return plain; })
+    : Promise.resolve(plain);
+
+  ready.then(start).catch(function (message) {
+    info.textContent = "Hata: " + message;
   });
 </script>
 </body>
